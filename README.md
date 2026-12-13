@@ -1,3 +1,15 @@
+> **📌 这是个人定制 fork**
+>
+> 在 [nano-muse/nanoMuse](https://github.com/nano-muse/nanoMuse) 基础上的改动：
+>
+> - 集成 [thinking-orbs](https://github.com/Jakubantalik/thinking-orbs) 点线球加载动画（替换原 loading 指示器）
+> - debug 构建使用 `.debug` 包名后缀，可与官方版共存安装
+> - APK 下载：[v1.0.11-orbs.1 Release](https://github.com/l-m-Chen/nanoMuse/releases/tag/v1.0.11-orbs.1)
+>
+> 以下为官方原 README。
+
+---
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/nano-muse/nanoMuse/main/assets/brand/nanomuse-cover.png" alt="nanoMuse: an open-source personal agent for every device you own">
 </p>
