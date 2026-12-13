@@ -105,6 +105,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Coexist with the official release build: a different applicationId
+            // means both apps can be installed side by side, each with its own
+            // data. Only affects the debug variant produced by CI.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(

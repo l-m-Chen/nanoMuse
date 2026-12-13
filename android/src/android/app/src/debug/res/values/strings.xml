@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug-variant override: a distinguishable launcher name so the debug
+     build (applicationId io.github.nanomuse.app.debug) never sits next to
+     the official "nanoMuse" icon as an identical twin. -->
+<resources>
+    <string name="app_name">nanoMuse Debug</string>
+</resources>
