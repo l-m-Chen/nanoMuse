@@ -882,10 +882,10 @@ internal fun FloatingToolStatusBar(
         ) {
             // Status icon
             if (isRunning) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(15.dp),
-                    color = toolAccent,
-                    strokeWidth = 1.5.dp,
+                // thinking-orbs: state-matched orb in place of the spinner
+                io.github.nanomuse.ui.orb.ThinkingOrb(
+                    state = io.github.nanomuse.ui.orb.orbStateForTool(block.toolName),
+                    size = 20.dp,
                 )
             } else {
                 val (icon, tint) = when {

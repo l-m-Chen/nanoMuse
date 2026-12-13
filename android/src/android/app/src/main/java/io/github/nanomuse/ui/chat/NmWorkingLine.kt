@@ -60,18 +60,22 @@ fun NmWorkingLine(sessionId: String, lastMessageId: String?, modifier: Modifier 
     if (!presence.live(now)) return
     val name = presence.deviceName.ifBlank { RemoteRows.deviceOf(lastMessageId) ?: return }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val pulse = rememberInfiniteTransition(label = "nm-working")
-    val alpha by pulse.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
-        label = "nm-working-dot",
-    )
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Spacer(Modifier.size(6.dp).alpha(alpha).background(muted, CircleShape))
+        // thinking-orbs: the little pulsing dot became a state-matched orb —
+        // orbits while the other device works, a calm ring while it waits
+        // for the person.
+        io.github.nanomuse.ui.orb.ThinkingOrb(
+            state = if (presence.state == WorkingPresence.STATE_WAITING) {
+                io.github.nanomuse.ui.orb.OrbState.BREATHING
+            } else {
+                io.github.nanomuse.ui.orb.OrbState.WORKING
+            },
+            size = 20.dp,
+            contentDescription = name,
+        )
         Spacer(Modifier.width(6.dp))
         Text(
             text = when {

@@ -778,8 +778,14 @@ internal fun ToolCallPill(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (isRunning) {
-                    // iOS streaming: "..." bouncing dots after title text
-                    StreamingDotsText()
+                    // thinking-orbs: a small orb whose animation matches what
+                    // the tool is doing (globe for browsing, orbits for shell,
+                    // web for MCP, …) instead of the old bouncing "..."
+                    io.github.nanomuse.ui.orb.ThinkingOrb(
+                        state = io.github.nanomuse.ui.orb.orbStateForTool(block.toolName),
+                        size = 20.dp,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
                 }
             }
 
