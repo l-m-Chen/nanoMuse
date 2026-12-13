@@ -72,7 +72,7 @@ fun ThinkingOrb(
         }.getOrDefault(false)
     }
 
-    val sizeDp = size.value
+    val sizeDp = size.value.toDouble()
     val resolved = remember(state, sizeDp) { resolveOrbPreset(state, sizeDp) }
 
     // One clock, advanced only while animating; every instance shares this
