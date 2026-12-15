@@ -215,6 +215,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.shadow
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -2612,7 +2616,7 @@ fun ChatScreen(
                             // nanoMuse: while the agent works or waits, the
                             // status line says what it is doing (Muse's
                             // "Generating options" / "正在等待批准").
-                            val nmStatusLine = io.github.nanomuse.ui.header.rememberNanoMuseStatusLine(
+                            val nmStatusLine = io.github.nanomuse.ui.header.rememberNanoMuseStatus(
                                 isStreaming = isStreaming,
                                 mood = nmMood,
                                 replying = nmReplying,
@@ -2632,7 +2636,7 @@ fun ChatScreen(
                                 ) {
                                     io.github.nanomuse.ui.home.MuseNamePill(
                                         name = nmPillTitle,
-                                        statusLine = nmStatusLine,
+                                        statusLine = nmStatusLine.text,
                                         statusColor = if (nmMood == io.github.nanomuse.ui.avatar.AgentMood.WAITING) ChatColors.sendButton else ChatColors.secondaryText,
                                         onClick = { io.github.nanomuse.ui.header.openAgentProfile(context) },
                                     )
@@ -2659,7 +2663,7 @@ fun ChatScreen(
                             // nanoMuse: outside the home shell the status line
                             // takes the model rows' slot; inside the home shell it
                             // is inside the name tag, so the rows stay put.
-                            if (nmStatusLine != null && !nmMuseHeader) io.github.nanomuse.ui.header.NanoMuseStatusLine(nmStatusLine, nmMood)
+                            if (nmStatusLine.text != null && !nmMuseHeader) io.github.nanomuse.ui.header.NanoMuseStatusLine(nmStatusLine, nmMood)
                             // nanoMuse: no model rows under the name unless the Setting asks for them.
                             else if (!nmHideModelRows)
                             // Model picker subtitle: green dot + group +
@@ -3350,6 +3354,10 @@ fun ChatScreen(
                 .flatMap { it.toolBlocks }
                 .filter { it.toolStatus != null && it.kind != "thinking" && it.kind != "info" }
         }
+        // nanoMuse glass: one haze source for the whole chat — the message
+        // list feeds it and the composer drinks the blur, so messages melt
+        // under frosted glass instead of sliding behind an opaque card.
+        val nmHazeState = rememberHazeState()
         var nmBarLingers by remember { mutableStateOf(false) }
         LaunchedEffect(isStreaming) {
             if (isStreaming) nmBarLingers = true
@@ -3406,7 +3414,7 @@ fun ChatScreen(
             // nanoMuse: the list fills the whole Box, extending behind the
             // pill bar so the haze has content to blur. Bottom contentPadding
             // keeps the last message clear of the composer + pill.
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().hazeSource(nmHazeState)) {
                 // nanoMuse: the measured footer already includes the tool preview,
                 // approval cards, composer and pill inset. Only breathing room is extra.
                 val bottomReserve = if (nmToolBarShown) 14.dp else 20.dp
@@ -5293,10 +5301,12 @@ fun ChatScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     if (isMentionScanning) {
-                                        androidx.compose.material3.CircularProgressIndicator(
-                                            modifier = Modifier.size(14.dp),
-                                            strokeWidth = 1.5.dp,
-                                            color = ChatColors.secondaryText,
+                                        // thinking-orbs: the mention sweep gets
+                                        // the searching globe instead of a mini
+                                        // spinner.
+                                        io.github.nanomuse.ui.orb.ThinkingOrb(
+                                            state = io.github.nanomuse.ui.orb.OrbState.SEARCHING,
+                                            size = 16.dp,
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                     }
@@ -5521,6 +5531,10 @@ fun ChatScreen(
                         }
                     },
                 ) {
+                // nanoMuse glass tint: hoisted out of the hazeEffect block
+                // (Haze's block is not a @Composable scope) — the composer's
+                // own surface colour, opened up so the blur shows through.
+                val nmComposerGlassTint = (if (nmPill) io.github.nanomuse.ui.home.MuseTones.bubble else ChatColors.inputBg).copy(alpha = 0.60f)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -5533,11 +5547,18 @@ fun ChatScreen(
                             spotColor = Color.Black.copy(alpha = 0.12f),
                         )
                         .clip(nmComposerShape)
-                        .background(
-                            color = if (nmPill) io.github.nanomuse.ui.home.MuseTones.bubble
-                            else ChatColors.inputBg,
-                            shape = nmComposerShape,
-                        )
+                        // nanoMuse glass: real backdrop blur — the messages
+                        // scrolling under the composer melt into frost (Haze,
+                        // the same recipe as the home pill bar). The tint
+                        // replaces the old opaque background fill.
+                        .hazeEffect(state = nmHazeState) {
+                            style = HazeStyle(
+                                backgroundColor = nmComposerGlassTint,
+                                blurRadius = 24.dp,
+                                noiseFactor = 0.06f,
+                                tints = emptyList(),
+                            )
+                        }
                         .padding(top = if (attachments.isNotEmpty()) 8.dp else if (nmPill) 0.dp else 4.dp), // nanoMuse: pill composer
                 ) {
                     // T185: Move-to capsule lives INSIDE the composer card,

@@ -378,6 +378,12 @@ internal fun UserMessageBubble(
                         // the dark theme, inverted in light), not onSurface.
                         val textColor = if (isQueued) secondaryTextColor else ChatColors.onUserBubble
                         val bubbleBg = if (isQueued) Color.Transparent else userBubbleColor
+                        // nanoMuse glass: the pill's own ink polarity picks the
+                        // glass tint — a black pill becomes smoked glass, a
+                        // white pill becomes frosted pearl. Luminance is
+                        // computed inline (no import) like the orb does.
+                        val bubbleIsDark =
+                            userBubbleColor.red * 0.2126f + userBubbleColor.green * 0.7152f + userBubbleColor.blue * 0.0722f < 0.5f
                         val shape = RoundedCornerShape(18.dp)
                         val dashedStroke = if (isQueued) {
                             Modifier.drawBehind {
@@ -430,7 +436,58 @@ internal fun UserMessageBubble(
                                     color = textColor,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.5.sp),
                                     modifier = bubbleModifier
-                                        .background(bubbleBg, shape)
+                                        // nanoMuse glass: an unqueued bubble is a
+                                        // glass pill — top-lit gradient, hairline
+                                        // rim, soft shadow. Queued bubbles keep
+                                        // their flat dashed outline.
+                                        .then(
+                                            if (isQueued) Modifier else Modifier.shadow(
+                                                elevation = 2.dp,
+                                                shape = shape,
+                                                clip = false,
+                                                ambientColor = Color.Black.copy(alpha = 0.10f),
+                                                spotColor = Color.Black.copy(alpha = 0.16f),
+                                            ),
+                                        )
+                                        .then(
+                                            when {
+                                                isQueued -> Modifier.background(bubbleBg, shape)
+                                                bubbleIsDark -> Modifier
+                                                    .background(
+                                                        Brush.verticalGradient(
+                                                            listOf(Color(0xF2303038), Color(0xE6050508)),
+                                                        ),
+                                                        shape,
+                                                    )
+                                                    .border(
+                                                        0.75.dp,
+                                                        Brush.verticalGradient(
+                                                            listOf(
+                                                                Color.White.copy(alpha = 0.28f),
+                                                                Color.White.copy(alpha = 0.04f),
+                                                            ),
+                                                        ),
+                                                        shape,
+                                                    )
+                                                else -> Modifier
+                                                    .background(
+                                                        Brush.verticalGradient(
+                                                            listOf(Color(0xF7FFFFFF), Color(0xEBE7EC)),
+                                                        ),
+                                                        shape,
+                                                    )
+                                                    .border(
+                                                        0.75.dp,
+                                                        Brush.verticalGradient(
+                                                            listOf(
+                                                                Color.Black.copy(alpha = 0.10f),
+                                                                Color.Black.copy(alpha = 0.03f),
+                                                            ),
+                                                        ),
+                                                        shape,
+                                                    )
+                                            },
+                                        )
                                         .clip(shape)
                                         .then(dashedStroke)
                                         .padding(horizontal = 14.dp, vertical = 8.dp),

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -26,6 +27,14 @@ import io.github.nanomuse.deeplink.OwnScheme
 import io.github.nanomuse.ui.avatar.AgentMood
 
 /**
+ * The header's status line as a pair: what it says, and the orb state that
+ * matches what the agent is doing while it says it. The orb rides along so
+ * every phase of a run — thinking, a tool under way, writing the reply,
+ * waiting on you — carries its own colour and animation, not just words.
+ */
+data class NanoMuseStatus(val text: String?, val orb: io.github.nanomuse.ui.orb.OrbState?)
+
+/**
  * The one line under the name in the chat header, Muse style: what the agent is doing right now
  * ("Starting browser", "Searching 12306…") or that it is waiting on you. Null when idle, and the
  * caller shows its usual provider · model rows instead — that is the one place nanoMuse differs
@@ -37,18 +46,20 @@ import io.github.nanomuse.ui.avatar.AgentMood
  * what the person asked), so the gap between steps reads as progress rather than silence.
  */
 @Composable
-fun rememberNanoMuseStatusLine(
+fun rememberNanoMuseStatus(
     isStreaming: Boolean,
     mood: AgentMood,
     replying: Boolean = false,
     request: String? = null,
     sessionId: String? = null,
-): String? {
+): NanoMuseStatus {
     val sessionTools by SessionActivityTracker.sessionTools.collectAsState()
     val scoped = sessionId?.let { sessionTools[it] }
     val globalToolTitle by SessionActivityTracker.currentToolTitle.collectAsState()
+    val globalToolName by SessionActivityTracker.currentToolName.collectAsState()
     val globalToolRunning by SessionActivityTracker.isToolRunning.collectAsState()
     val globalLastToolTitle by SessionActivityTracker.lastToolTitle.collectAsState()
+    val toolName = if (sessionId != null) scoped?.toolName.orEmpty() else globalToolName.orEmpty()
     val toolTitle = if (sessionId != null) scoped?.toolTitle else globalToolTitle
     val toolRunning = if (sessionId != null) (scoped?.isRunning == true) else globalToolRunning
     val lastToolTitle = if (sessionId != null) scoped?.lastToolTitle else globalLastToolTitle
@@ -67,7 +78,7 @@ fun rememberNanoMuseStatusLine(
     // The clips, after the poses: "Animating 2/4" until the video model is through.
     val motion by io.github.nanomuse.avatar.AvatarMotion.progress.collectAsState()
     val motionStatus = if (showAvatarFlow) motion?.takeIf { it.running }?.let { stringResource(R.string.nm_avatar_status_animating, it.done + 1, it.total) } else null
-    return when {
+    val text = when {
         mood == AgentMood.WAITING && pendingRisk != null -> stringResource(R.string.nm_risk_needs_approval)
         mood == AgentMood.WAITING -> stringResource(R.string.nm_status_waiting)
         avatarStatus != null -> avatarStatus
@@ -79,7 +90,31 @@ fun rememberNanoMuseStatusLine(
         motionStatus != null -> motionStatus
         else -> null
     }
+    // The orb that rides the phase: waiting (or an approval gate) listens,
+    // a running tool takes its own tool's state — globe for browsing,
+    // orbits for shell, … — the reply composes a ribbon, and the gaps
+    // between breathe. The avatar flow has its own progress UI, so it gets
+    // no orb.
+    val orb = when {
+        text == null -> null
+        mood == AgentMood.WAITING -> io.github.nanomuse.ui.orb.OrbState.LISTENING
+        isStreaming && toolRunning -> io.github.nanomuse.ui.orb.orbStateForTool(toolName)
+        isStreaming && replying -> io.github.nanomuse.ui.orb.OrbState.COMPOSING
+        isStreaming && avatarStatus == null -> io.github.nanomuse.ui.orb.OrbState.BREATHING
+        else -> null
+    }
+    return NanoMuseStatus(text, orb)
 }
+
+/** The text-only view of [rememberNanoMuseStatus], for the name pill & co. */
+@Composable
+fun rememberNanoMuseStatusLine(
+    isStreaming: Boolean,
+    mood: AgentMood,
+    replying: Boolean = false,
+    request: String? = null,
+    sessionId: String? = null,
+): String? = rememberNanoMuseStatus(isStreaming, mood, replying, request, sessionId).text
 
 /** How much of the request the status line quotes. */
 private const val REQUEST_BRIEF_CHARS = 36
@@ -101,21 +136,34 @@ fun requestBrief(text: String?): String? {
 private val STATUS_LINE_HEIGHT = 27.dp
 
 @Composable
-fun NanoMuseStatusLine(text: String, mood: AgentMood) {
+fun NanoMuseStatusLine(status: NanoMuseStatus, mood: AgentMood) {
+    val text = status.text ?: return
     Box(
         modifier = Modifier.height(STATUS_LINE_HEIGHT).padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = text,
-            fontSize = 12.sp,
-            lineHeight = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = if (mood == AgentMood.WAITING) ChatColors.sendButton else ChatColors.secondaryText,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            // The phase's orb leads the line — thinking ring, the running
+            // tool's own state, composing ribbon, listening wave — so the
+            // header says what the agent is doing at a glance.
+            if (status.orb != null) {
+                io.github.nanomuse.ui.orb.ThinkingOrb(
+                    state = status.orb,
+                    size = 15.dp,
+                    modifier = Modifier.padding(end = 5.dp),
+                )
+            }
+            Text(
+                text = text,
+                fontSize = 12.sp,
+                lineHeight = 14.sp,
+                fontWeight = FontWeight.Medium,
+                color = if (mood == AgentMood.WAITING) ChatColors.sendButton else ChatColors.secondaryText,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false)),
+            )
+        }
     }
 }
 

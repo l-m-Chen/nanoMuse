@@ -58,6 +58,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.foundation.background
+import io.github.nanomuse.ui.common.nmLiquidGlass
+import io.github.nanomuse.ui.orb.OrbState
+import io.github.nanomuse.ui.orb.ThinkingOrb
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
@@ -701,11 +704,14 @@ internal fun ToolCallPill(
       Box(modifier = Modifier.weight(1f, fill = false)) {
         Row(
             modifier = Modifier
-                .background(
-                    ChatColors.toolCapsuleBg,
-                    CircleShape,
+                // nanoMuse: liquid glass in the tool's own hue — the tint
+                // keeps the capsule identifiable, the accent lifts the spot
+                // shadow so a running pill glows in its tool's colour.
+                .nmLiquidGlass(
+                    shape = CircleShape,
+                    accent = toolAccent,
+                    tint = toolAccent,
                 )
-                .border(0.5.dp, ChatColors.toolBorder, CircleShape)
                 .clip(CircleShape)
                 .then(
                     if (shimmerTranslate != null) {
@@ -912,8 +918,14 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
-            .background(thinkingBlue.copy(alpha = 0.06f), RoundedCornerShape(12.dp))
-            .border(0.5.dp, thinkingBlue.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+            // nanoMuse: liquid-glass card — the thinking blue survives as a
+            // tint under the wash, the rim catches a specular streak, and
+            // the shadow lifts it off the chat background.
+            .nmLiquidGlass(
+                shape = RoundedCornerShape(12.dp),
+                accent = thinkingBlue,
+                tint = thinkingBlue,
+            )
             .clip(RoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
@@ -936,13 +948,14 @@ internal fun ThinkingBlock(block: AssistantBlock, isStreaming: Boolean, isLast: 
                 },
         ) {
             if (isStreaming && block.toolStatus != ToolBlockStatus.SUCCESS) {
-                // iOS: ProgressView().controlSize(.mini) while streaming
-                CircularProgressIndicator(
-                    modifier = Modifier.size(13.dp),
-                    color = thinkingBlue,
-                    strokeWidth = 1.5.dp,
+                // nanoMuse: the breathing orb thinks with the model — a
+                // periwinkle ring of lit dots, replacing the old flat blue
+                // CircularProgressIndicator that read as a stub.
+                ThinkingOrb(
+                    state = OrbState.BREATHING,
+                    size = 16.dp,
+                    modifier = Modifier.padding(end = 6.dp),
                 )
-                Spacer(modifier = Modifier.width(6.dp))
             } else {
                 Icon(
                     imageVector = Icons.Default.Psychology,

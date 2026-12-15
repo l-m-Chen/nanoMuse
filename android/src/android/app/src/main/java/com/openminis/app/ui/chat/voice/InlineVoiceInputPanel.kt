@@ -535,10 +535,11 @@ fun InlineVoiceInputPanel(
             if (!isEditing && transcript.isNotBlank()) {
                 Box(modifier = Modifier.align(Alignment.TopEnd)) {
                     if (isCorrecting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = ChatColors.secondaryText,
+                        // thinking-orbs: the correction pass gets the listening
+                        // wave — the panel's own domain, not a generic spinner.
+                        io.github.nanomuse.ui.orb.ThinkingOrb(
+                            state = io.github.nanomuse.ui.orb.OrbState.LISTENING,
+                            size = 20.dp,
                         )
                     } else {
                         CircleIconButton(

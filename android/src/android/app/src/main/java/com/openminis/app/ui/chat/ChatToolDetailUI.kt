@@ -972,10 +972,9 @@ internal fun ToolDetailSheet(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(24.dp),
-                                            strokeWidth = 2.dp,
-                                            color = ChatColors.link,
+                                        io.github.nanomuse.ui.orb.ThinkingOrb(
+                                            state = io.github.nanomuse.ui.orb.OrbState.WORKING,
+                                            size = 28.dp,
                                         )
                                         Text("Loading...", fontSize = 12.sp, color = ChatColors.tertiaryText)
                                     }
@@ -1274,10 +1273,12 @@ internal fun ToolDetailSheet(
                 ) {
                     // Status icon (iOS: 18x18)
                     if (isLive) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            color = toolAccent,
-                            strokeWidth = 2.dp,
+                        // thinking-orbs: the detail sheet's live header runs the
+                        // same state-matched orb as the pill and the floating
+                        // bar — one language for "this tool is working".
+                        io.github.nanomuse.ui.orb.ThinkingOrb(
+                            state = io.github.nanomuse.ui.orb.orbStateForTool(block.toolName),
+                            size = 20.dp,
                         )
                     } else {
                         val (icon, tint) = when (block.toolStatus) {
@@ -1750,10 +1751,10 @@ private fun EditorCard(
                         .padding(vertical = 32.dp),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        color = iconTint,
-                        strokeWidth = 2.dp,
+                    // thinking-orbs: the breathing ring while content streams in.
+                    io.github.nanomuse.ui.orb.ThinkingOrb(
+                        state = io.github.nanomuse.ui.orb.OrbState.BREATHING,
+                        size = 24.dp,
                     )
                 }
             }
