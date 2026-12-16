@@ -12,15 +12,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.openminis.app.R
 import com.openminis.app.ui.components.MinisTextButton
+import io.github.nanomuse.ui.common.NmGlassSpec
+import io.github.nanomuse.ui.common.nmLiquidSurface
 
 /**
  * App-wide confirmation dialog. Tighter than the Material 3 default
@@ -55,9 +59,14 @@ fun MinisAlertDialog(
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
+            shape = RoundedCornerShape(18.dp),
+            // nanoMuse glass: the dialog keeps Surface's sizing/click handling,
+            // and the pane rides on top of the tonal fill.
+            color = Color.Transparent,
+            tonalElevation = 0.dp,
+            modifier = Modifier
+                .clip(RoundedCornerShape(18.dp))
+                .nmLiquidSurface(NmGlassSpec.Sheet, shape = RoundedCornerShape(18.dp)),
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
