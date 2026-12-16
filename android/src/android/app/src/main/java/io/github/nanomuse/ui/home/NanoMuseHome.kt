@@ -424,11 +424,10 @@ fun NanoMuseHome(
         // The ground: slow aurora wash behind everything (see NmAuroraGround).
         // Skipped while a custom chat canvas is in play, so the user's own
         // background stays exactly what they chose.
-        if (tab != HomeTab.CHAT || chatBackground == io.github.nanomuse.ui.chat.ChatBackground.DEFAULT) {
-            Box(Modifier.fillMaxSize().nmAuroraGround())
-        } else {
-            Box(Modifier.fillMaxSize().background(io.github.nanomuse.ui.chat.rememberChatBackgroundColor()))
-        }
+        val auroraGround = tab != HomeTab.CHAT ||
+            io.github.nanomuse.ui.chat.rememberChatBackground().value ==
+            io.github.nanomuse.ui.chat.ChatBackground.DEFAULT
+        Box(Modifier.fillMaxSize().nmAuroraGround(auroraGround))
         Scaffold(
             // nanoMuse glass: the shell is transparent so the aurora ground
             // underneath shows through, and every pane stacked on it has real
