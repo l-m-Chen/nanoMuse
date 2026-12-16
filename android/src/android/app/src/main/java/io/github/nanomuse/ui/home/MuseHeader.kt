@@ -1,6 +1,5 @@
 package io.github.nanomuse.ui.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,14 +16,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -37,6 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.openminis.app.R
 import com.openminis.app.ui.theme.ChatColors
+import io.github.nanomuse.ui.common.nmLiquidSurface
+import io.github.nanomuse.ui.home.MuseTones
+import io.github.nanomuse.ui.common.NmGlassSpec
 import io.github.nanomuse.ui.avatar.AgentAvatarDisc
 import io.github.nanomuse.ui.avatar.AgentMood
 import io.github.nanomuse.ui.avatar.rememberAvatarSize
@@ -129,11 +129,16 @@ fun MuseNamePill(
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(16.dp)
+    // nanoMuse glass: the name tag is the app's smallest pane. It sits on the
+    // face's chin, so the bloom is kept low and the rim bright — a tag, not a
+    // lamp.
     val base = modifier
-        .shadow(2.dp, shape, clip = false, ambientColor = Color.Black.copy(alpha = 0.16f), spotColor = Color.Black.copy(alpha = 0.16f))
         .clip(shape)
-        .background(MuseTones.surface)
+        .nmLiquidSurface(
+            NmGlassSpec.Control.copy(cornerRadiusDp = 16f, bloom = 0.16f, shadow = true),
+            shape = shape,
+        )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = (if (onClick != null) base.clickable(onClick = onClick) else base)
@@ -173,14 +178,14 @@ fun MuseRoundButton(
     badge: Boolean = false,
 ) {
     Box(modifier = modifier) {
-        // Muse's disc has no rule around it — a soft shadow lifts it off the page.
-        Surface(
-            onClick = onClick,
-            shape = CircleShape,
-            color = MuseTones.surface,
-            border = if (MuseTones.isDark) BorderStroke(1.dp, MuseTones.hairline) else null,
-            shadowElevation = 2.dp,
-            modifier = Modifier.size(44.dp),
+        // nanoMuse glass: the corner discs are lenses — the glyph rides on the
+        // pane, the pane's rim catches the page's own light.
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(CircleShape)
+                .nmLiquidSurface(NmGlassSpec.Control.copy(cornerRadiusDp = 22f, dispersion = 0.22f), shape = CircleShape)
+                .clickable(onClick = onClick),
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
