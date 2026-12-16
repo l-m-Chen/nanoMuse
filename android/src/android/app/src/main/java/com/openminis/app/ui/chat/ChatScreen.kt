@@ -599,6 +599,11 @@ fun ChatScreen(
     val nmAvatarSize by io.github.nanomuse.ui.avatar.rememberAvatarSize() // nanoMuse: Settings → Appearance → Avatar size
     // nanoMuse: only the chat canvas and its fades follow the local background choice.
     val nmChatBackground = io.github.nanomuse.ui.chat.rememberChatBackgroundColor()
+    // nanoMuse glass: the app-supplied canvas (no custom wallpaper) is what the
+    // aurora ground layers under. A user-picked background is left untouched.
+    val nmDefaultCanvas =
+        io.github.nanomuse.ui.chat.rememberChatBackground().value ==
+            io.github.nanomuse.ui.chat.ChatBackground.DEFAULT
     // nanoMuse: the agent's steps (tool pills, reasoning, the bar over the
     // composer) are a Setting (Appearance → Conversation), off by default;
     // the status line under the face carries what it is doing instead.
@@ -2515,7 +2520,9 @@ fun ChatScreen(
         LocalMarkdownSessionId provides sessionId,
     ) {
     Scaffold(
-        containerColor = nmChatBackground, // nanoMuse: chat-only canvas
+        // nanoMuse glass: transparent on the default canvas so the aurora ground
+        // under the pane shows through; a custom wallpaper paints as before.
+        containerColor = if (nmDefaultCanvas) androidx.compose.ui.graphics.Color.Transparent else nmChatBackground,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             // nanoMuse: measured notice height also insets the transcript below the header.
@@ -3342,6 +3349,13 @@ fun ChatScreen(
                 // header itself is a scrim over the scrolling list.
                 .padding(bottom = padding.calculateBottomPadding())
                 .imePadding()
+                // nanoMuse glass: the chat's own ground. When the conversation
+                // is on the default canvas the messages float over the aurora
+                // wash, so the bubbles and the composer have colour to bend;
+                // a custom canvas is painted exactly as chosen.
+                .then(
+                    if (nmDefaultCanvas) Modifier.nmAuroraGround() else Modifier,
+                )
                 .onGloballyPositioned { chatPaneWidthPx = it.size.width },
         ) {
         // nanoMuse: merge live steps once so the footer and its reserve agree
