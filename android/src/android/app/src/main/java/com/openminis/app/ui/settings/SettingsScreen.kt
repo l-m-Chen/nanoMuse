@@ -73,6 +73,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import io.github.nanomuse.ui.common.nmLiquidSurface
+import io.github.nanomuse.ui.common.nmAuroraGround
+import io.github.nanomuse.ui.common.NmGlassSpec
 import com.openminis.app.BuildConfig
 import com.openminis.app.R
 import com.openminis.app.ui.components.openExternalUrl
@@ -144,7 +147,9 @@ fun SettingsScreen(
     val firstInstance = providerConfig?.instances?.firstOrNull { it.id == firstEntry?.providerInstanceId }
     val modelLine = listOfNotNull(firstInstance?.let { io.github.nanomuse.models.ModelSlots.providerLabel(context, it) }, firstEntry?.model?.id).joinToString(" · ")
     Scaffold(
-        containerColor = io.github.nanomuse.ui.home.MuseTones.canvas,
+        // nanoMuse glass: transparent so the aurora ground shows through the
+        // page; every section card on top is a pane.
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             io.github.nanomuse.ui.muse.MuseTopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
@@ -162,6 +167,7 @@ fun SettingsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .nmAuroraGround()
                 .padding(padding)
                 .verticalScroll(rememberScrollState()),
         ) {
@@ -535,12 +541,14 @@ private fun SettingsSection(
         )
 
         // Section card
+        // nanoMuse glass: the section card is a pane over the aurora ground.
+        val shape = RoundedCornerShape(18.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(color = MaterialTheme.colorScheme.surfaceContainerLow),
+                .clip(shape)
+                .nmLiquidSurface(NmGlassSpec.Card, shape = shape),
         ) {
             content()
         }
