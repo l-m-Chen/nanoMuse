@@ -9,12 +9,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.openminis.app.i18n.uppercaseForDisplay
+import io.github.nanomuse.ui.common.NmGlassSpec
+import io.github.nanomuse.ui.common.nmLiquidSurface
 
 /**
  * iOS Settings-style "inset grouped" section. Renders an uppercase
@@ -39,14 +41,16 @@ fun SettingsSection(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
         )
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(content = content)
-        }
+        // nanoMuse glass: the inset card is one pane — wash, lit rim, bloom.
+        // Settings is the app's busiest page, so this single change dresses
+        // every grouped section at once.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .nmLiquidSurface(NmGlassSpec.Card, shape = RoundedCornerShape(18.dp)),
+            content = content,
+        )
         Spacer(modifier = Modifier.height(16.dp))
     }
 }
