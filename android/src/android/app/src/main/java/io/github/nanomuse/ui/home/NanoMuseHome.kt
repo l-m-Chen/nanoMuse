@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -53,6 +55,7 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import dev.chrisbanes.haze.hazeSource
+import io.github.nanomuse.ui.common.nmAuroraGround
 import dev.chrisbanes.haze.rememberHazeState
 import com.openminis.app.R
 import com.openminis.app.agent.SoulStore
@@ -417,8 +420,21 @@ fun NanoMuseHome(
             }
         },
     ) {
+        Box(Modifier.fillMaxSize()) {
+        // The ground: slow aurora wash behind everything (see NmAuroraGround).
+        // Skipped while a custom chat canvas is in play, so the user's own
+        // background stays exactly what they chose.
+        if (tab != HomeTab.CHAT || chatBackground == io.github.nanomuse.ui.chat.ChatBackground.DEFAULT) {
+            Box(Modifier.fillMaxSize().nmAuroraGround())
+        } else {
+            Box(Modifier.fillMaxSize().background(chatBackground.color(ChatColors)))
+        }
         Scaffold(
-            containerColor = if (tab == HomeTab.CHAT) chatBackground else ChatColors.background,
+            // nanoMuse glass: the shell is transparent so the aurora ground
+            // underneath shows through, and every pane stacked on it has real
+            // colour at its rim to refract. The chat canvas still paints its
+            // own background when the user picked one.
+            containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets(0),
             bottomBar = {
                 MuseBottomBar(selected = tab, hazeState = hazeState, onSelect = { picked ->
@@ -582,6 +598,7 @@ fun NanoMuseHome(
                 }
             }
         }
+        } // Box (aurora ground + shell)
     }
     } // homeShell
 
