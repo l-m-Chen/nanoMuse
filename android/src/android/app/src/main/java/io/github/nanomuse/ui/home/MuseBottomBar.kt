@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +39,8 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeEffect
 import io.github.nanomuse.ui.chat.NM_CHAT_COMPOSER_BOTTOM_GAP
+import io.github.nanomuse.ui.common.NmGlassSpec
+import io.github.nanomuse.ui.common.nmLiquidSurface
 
 /**
  * nanoMuse's bottom bar: a floating frosted-glass pill, five glyphs, icons only. The pill blurs
@@ -99,18 +100,16 @@ fun MuseBottomBar(
                 .clip(CircleShape)
                 .hazeEffect(state = hazeState) {
                     style = HazeStyle(
-                        backgroundColor = barBackground,
-                        blurRadius = 28.dp,
-                        noiseFactor = 0.08f,
+                        backgroundColor = barBackground.copy(alpha = 0.42f),
+                        blurRadius = 26.dp,
+                        noiseFactor = 0.05f,
                         // tints named explicitly: HazeStyle has a twin constructor taking tint: HazeTint?
                         tints = emptyList(),
                     )
                 }
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                    shape = CircleShape,
-                )
+                // nanoMuse glass: the pill's own pane rides over the Haze blur —
+                // lit rim, corner sheen, accent bloom bleeding past the capsule.
+                .nmLiquidSurface(NmGlassSpec.Chrome, shape = CircleShape)
                 .padding(horizontal = 14.dp, vertical = PILL_PADDING_V),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
