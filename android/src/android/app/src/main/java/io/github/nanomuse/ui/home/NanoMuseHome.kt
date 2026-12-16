@@ -427,7 +427,7 @@ fun NanoMuseHome(
         if (tab != HomeTab.CHAT || chatBackground == io.github.nanomuse.ui.chat.ChatBackground.DEFAULT) {
             Box(Modifier.fillMaxSize().nmAuroraGround())
         } else {
-            Box(Modifier.fillMaxSize().background(chatBackground.color(ChatColors)))
+            Box(Modifier.fillMaxSize().background(io.github.nanomuse.ui.chat.rememberChatBackgroundColor()))
         }
         Scaffold(
             // nanoMuse glass: the shell is transparent so the aurora ground
