@@ -1,6 +1,5 @@
 package io.github.nanomuse.ui.common
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -29,27 +28,33 @@ import kotlin.math.sin
  * at its rim, brightens or dims as the wash moves, and the app reads "lit from
  * within" in the HarmonyOS sense rather than merely "frosted".
  *
- * Amplitudes are deliberately tiny (a few percent of the screen, 24–36 s per
+ * Amplitudes are deliberately tiny (a few percent of the screen, 30–47 s per
  * lap) so the motion is atmospheric, not animated. Dark theme gets strong,
- * saturated blobs over near-black; light theme gets pale-tinted, brighter ones
- * over the canvas so the glass does not muddy.
+ * saturated blobs over near-black; light theme gets pale-tinted ones over the
+ * canvas so the glass does not muddy.
  *
- * Placement: put this *behind* the Scaffold's content (a Box's first child, or
- * the Scaffold's containerColor set to transparent and this drawn under it).
- * It never receives touches.
+ * Put this *behind* the content (a Box's first child, or the page's root when
+ * the Scaffold is transparent). It never receives touches.
  */
 @Composable
 fun Modifier.nmAuroraGround(animated: Boolean = true): Modifier {
     val dark = ChatColors.isDark
-    val px by rememberOrbProgress(animated)
+    val px by rememberAuroraPhase(animated)
 
     return this.drawWithCache {
         val w = size.width
         val h = size.height
 
-        // Each blob: colour, orbital radius (fraction of the smaller side), lap
-        // length, phase, and its own centre.
-        data class Blob(val c: Color, val r: Float, val period: Float, val phase: Float, val cx: Float, val cy: Float)
+        // One blob: colour, orbital radius (fraction of the short side), lap
+        // length in seconds, phase, and its anchor as a fraction of the pane.
+        data class Blob(
+            val c: Color,
+            val r: Float,
+            val period: Float,
+            val phase: Float,
+            val cx: Float,
+            val cy: Float,
+        )
 
         val blobs = if (dark) {
             listOf(
@@ -64,15 +69,13 @@ fun Modifier.nmAuroraGround(animated: Boolean = true): Modifier {
                 Blob(Color(0xFF8FE3D0), 0.26f, 47f, 0.30f, 0.42f, 0.88f),
             )
         }
-        val base = if (dark) Color(0xFF08090C) else Color(0xFFF6F7FB)
         val strength = if (dark) 0.30f else 0.22f
+        val baseTop = if (dark) Color(0xFF0B0C10) else Color(0xFFFFFFFF)
+        val baseBottom = if (dark) Color(0xFF08090C) else Color(0xFFF6F7FB)
+        val vignette = if (dark) Color.Black.copy(alpha = 0.32f) else Color(0xFFEDEFF5).copy(alpha = 0.55f)
 
         onDrawBehind {
-            drawRect(
-                Brush.verticalGradient(
-                    if (dark) listOf(Color(0xFF0B0C10), base) else listOf(Color(0xFFFFFFFF), base),
-                ),
-            )
+            drawRect(Brush.verticalGradient(listOf(baseTop, baseBottom)))
             blobs.forEach { b ->
                 val t = (px / b.period + b.phase) * TWO_PI
                 val cx = w * b.cx + cos(t) * w * b.r * 0.55f
@@ -88,12 +91,12 @@ fun Modifier.nmAuroraGround(animated: Boolean = true): Modifier {
                     center = Offset(cx, cy),
                 )
             }
-            // Grain: a faint vignette keeps the edges from blooming out of frame.
+            // A faint bottom vignette keeps the wash from blooming out of frame.
             drawRect(
                 Brush.verticalGradient(
                     0.0f to Color.Transparent,
                     0.78f to Color.Transparent,
-                    1.0f to (if (dark) Color.Black.copy(alpha = 0.32f) else Color(0xFFEDEFF5).copy(alpha = 0.55f)),
+                    1.0f to vignette,
                 ),
             )
         }
@@ -103,18 +106,18 @@ fun Modifier.nmAuroraGround(animated: Boolean = true): Modifier {
 private const val TWO_PI = 6.2831855f
 
 /**
- * A monotonically increasing float (seconds-ish) that ticks only when
- * [animated]. Remembers nothing global: each ground owns its own clock.
+ * A monotonically increasing value (seconds-ish) driving the wash. Taken over
+ * ten minutes, so the drift never restarts visibly; [animated] false pins it
+ * for reduced-motion users and previews.
  */
 @Composable
-private fun rememberOrbProgress(animated: Boolean): androidx.compose.runtime.State<Float> {
+private fun rememberAuroraPhase(animated: Boolean): androidx.compose.runtime.State<Float> {
     if (!animated) {
-        return androidx.compose.runtime.remember {
-            androidx.compose.runtime.mutableFloatStateOf(0f)
-        }
+        val pinned = androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+        return pinned
     }
-    val t = rememberInfiniteTransition(label = "nmAurora")
-    return t.animateFloat(
+    val transition = rememberInfiniteTransition(label = "nmAurora")
+    return transition.animateFloat(
         initialValue = 0f,
         targetValue = 600f,
         animationSpec = infiniteRepeatable(
@@ -124,9 +127,6 @@ private fun rememberOrbProgress(animated: Boolean): androidx.compose.runtime.Sta
         label = "nmAuroraPhase",
     )
 }
-
-/** Kept for callers that want the easing constant handy. */
-internal val NmSoftEase = FastOutSlowInEasing
 
 /** Convenience: fill the parent with the aurora ground. */
 @Composable
