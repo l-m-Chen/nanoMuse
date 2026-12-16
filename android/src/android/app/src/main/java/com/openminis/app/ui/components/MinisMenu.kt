@@ -29,6 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
+import io.github.nanomuse.ui.common.NmGlassSpec
+import io.github.nanomuse.ui.common.nmLiquidSurface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
@@ -182,18 +185,14 @@ fun MinisMenu(
                     .width(IntrinsicSize.Max)
                     .widthIn(min = minWidth, max = 280.dp)
                     // Launcher-style soft halo — see the shadowElevation note.
-                    .shadow(
-                        elevation = shadowElevation,
+                    // nanoMuse glass: the popup is a pane, not a painted slab.
+                    // The engine's own layer shadow replaces this one so the
+                    // halo follows the shape without a separate .shadow pass.
+                    .clip(shape)
+                    .nmLiquidSurface(
+                        NmGlassSpec.Sheet.copy(bloom = 0.18f, glare = 0.6f),
                         shape = shape,
-                        clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.35f),
-                        spotColor = Color.Black.copy(alpha = 0.35f),
                     ),
-                shape = shape,
-                color = containerColor,
-                tonalElevation = tonalElevation,
-                shadowElevation = 0.dp,
-                border = border,
             ) {
                 // Mirrors DropdownMenu's content layout: a vertically-scrollable
                 // Column inside the surface (scrollState preserved from the old
