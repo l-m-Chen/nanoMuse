@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -264,9 +265,15 @@ fun MuseBottomBar(
                     }
                 }
 
-                // One tick as the pill crosses a slot. Small on purpose.
+                // One tick as the pill crosses a slot. Small on purpose. A
+                // remembered index keeps it quiet on first draw and on rotation,
+                // where the pill snaps rather than travels.
+                var settledIndex by remember { mutableIntStateOf(-1) }
                 LaunchedEffect(selectedIndex) {
-                    if (positioned) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (settledIndex >= 0 && settledIndex != selectedIndex) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    settledIndex = selectedIndex
                 }
 
                 val indicatorShape = RoundedCornerShape(percent = 50)

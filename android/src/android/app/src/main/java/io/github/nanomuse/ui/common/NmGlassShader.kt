@@ -1,5 +1,6 @@
 package io.github.nanomuse.ui.common
 
+import android.annotation.SuppressLint
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
@@ -81,7 +82,7 @@ private const val NM_REFRACTION_SHADER = """
         // Light bias: the top rim catches more than the bottom.
         float topBias = 0.62 + 0.38 * clamp(-p.y / halfSize.y, -1.0, 1.0);
         float rim = bend * uFresnel * topBias;
-        float hairline = smoothstep(2.5, 0.8, -d);
+        float hairline = 1.0 - smoothstep(0.8, 2.5, -d);
         col += half3(rim + hairline * uFresnel * 0.45 * topBias);
 
         return half4(col * edge, edge);
@@ -93,6 +94,7 @@ private const val NM_REFRACTION_SHADER = """
  * modifier chain (this graphics layer then wraps the blurred output), or it
  * refracts nothing.
  */
+@SuppressLint("NewApi") // guarded below: shader is null below API 33
 @Composable
 fun Modifier.nmGlassRefraction(
     shape: Shape,
