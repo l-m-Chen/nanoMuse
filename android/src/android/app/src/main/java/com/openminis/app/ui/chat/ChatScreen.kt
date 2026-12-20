@@ -69,6 +69,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.text.BasicTextField
@@ -217,6 +218,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.shadow
 import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -4221,7 +4223,10 @@ fun ChatScreen(
                                 ),
                         ) {
                         when (item) {
-                            is FlatChatItem.UserBubble -> Column { // nanoMuse: a column, for the sync caption over the bubble
+                            // nanoMuse: gentle-spring arrival — alpha + 8dp lift,
+                            // one recipe for every row. Re-targets on fast scroll
+                            // instead of restarting like a tween would.
+                            is FlatChatItem.UserBubble -> io.github.nanomuse.ui.common.NmArrival { Column { // nanoMuse: a column, for the sync caption over the bubble
                                 // nanoMuse: "From Pixel 8" when the line was written on another device (C8)
                                 io.github.nanomuse.ui.chat.NmSyncCaption(item.message.id.substringBefore('#'), end = true)
                                 // nanoMuse: a row a routine sent is one quiet line, not a bubble in the person's voice
@@ -4303,6 +4308,7 @@ fun ChatScreen(
                             )
                             } // nanoMuse: close NmRoutineWakeRow
                             } // close UserBubble SideEffect + UserMessageBubble block
+                            } // nanoMuse: close NmArrival
                             // nanoMuse: in the home shell the agent's reply is Muse's —
                             // grey bubbles per block, no name above each turn (the face
                             // in the header says who is talking); a small gap keeps the
@@ -5566,12 +5572,25 @@ fun ChatScreen(
                         // scrolling under the composer melt into frost (Haze,
                         // the same recipe as the home pill bar). The tint
                         // replaces the old opaque background fill.
+                        // Liquid Glass pass: blur comes from the token (10 dp,
+                        // not a 24 dp milk board), the fallback keeps API < 31
+                        // from showing a hole, and the AGSL lens rides on top
+                        // for the rim refraction on API 33+.
+                        .nmGlassRefraction(
+                            shape = nmComposerShape,
+                            tokens = io.github.nanomuse.ui.common.NmGlass.tokens,
+                        )
                         .hazeEffect(state = nmHazeState) {
                             style = HazeStyle(
                                 backgroundColor = nmComposerGlassTint,
-                                blurRadius = 24.dp,
-                                noiseFactor = 0.06f,
+                                blurRadius = io.github.nanomuse.ui.common.NmGlass.tokens.blurRadius,
+                                noiseFactor = io.github.nanomuse.ui.common.NmGlass.tokens.noise,
                                 tints = emptyList(),
+                                fallbackTint = HazeTint(
+                                    io.github.nanomuse.ui.common.NmGlass.tokens.fallback.copy(
+                                        alpha = nmComposerGlassTint.alpha.coerceAtLeast(0.82f),
+                                    ),
+                                ),
                             )
                         }
                         .padding(top = if (attachments.isNotEmpty()) 8.dp else if (nmPill) 0.dp else 4.dp), // nanoMuse: pill composer
@@ -6817,12 +6836,41 @@ fun ChatScreen(
                             } else {
                                 ChatColors.primaryText.copy(alpha = 0.4f)
                             }
+                            // nanoMuse: the send disc is the one control that
+                            // gets a real press — spring to 0.94 and a 4° lean
+                            // toward the thumb, spring back on release. Drawn
+                            // in the layer, so no recomposition per frame.
+                            val nmSendInteraction = remember { MutableInteractionSource() }
+                            val nmSendPressed by nmSendInteraction.collectIsPressedAsState()
+                            val nmSendReduced = io.github.nanomuse.ui.common.rememberNmReducedMotion()
+                            val nmSendScale by androidx.compose.animation.core.animateFloatAsState(
+                                targetValue = if (nmSendPressed && !nmSendReduced) 0.94f else 1f,
+                                animationSpec = if (nmSendPressed) io.github.nanomuse.ui.common.NmSpring.press
+                                else io.github.nanomuse.ui.common.NmSpring.release,
+                                label = "nmSendScale",
+                            )
+                            val nmSendTilt by androidx.compose.animation.core.animateFloatAsState(
+                                targetValue = if (nmSendPressed && !nmSendReduced) 4f else 0f,
+                                animationSpec = if (nmSendPressed) io.github.nanomuse.ui.common.NmSpring.press
+                                else io.github.nanomuse.ui.common.NmSpring.release,
+                                label = "nmSendTilt",
+                            )
                             Box(
                                 modifier = Modifier
                                     .size(38.dp)
+                                    .graphicsLayer {
+                                        scaleX = nmSendScale
+                                        scaleY = nmSendScale
+                                        rotationX = nmSendTilt
+                                        cameraDistance = 12f * density
+                                    }
                                     .background(nmSendBg, CircleShape)
                                     .clip(CircleShape)
-                                    .clickable(enabled = canActivate) {
+                                    .clickable(
+                                        interactionSource = nmSendInteraction,
+                                        indication = null,
+                                        enabled = canActivate,
+                                    ) {
                                         // T-drag-send-queue: route through the
                                         // shared send-or-enqueue handler. Same
                                         // semantics as before: slash short-

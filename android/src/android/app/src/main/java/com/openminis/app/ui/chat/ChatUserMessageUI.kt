@@ -5,6 +5,8 @@ package com.openminis.app.ui.chat
 // fileIconFor, ImageGalleryDialog. Full import block copied (unused=warnings).
 // Externally-called ones (UserMessageBubble, UserAttachmentList) are internal.
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
@@ -320,9 +322,25 @@ internal fun UserMessageBubble(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Spacer(modifier = Modifier.weight(1f).widthIn(min = 60.dp))
+        // nanoMuse: the bubble answers a press with a 0.97 spring — small,
+        // because the bubble is wide and a big squash reads as wobble. The
+        // long-press menu anchor stays on the untransformed box.
+        val bubbleInteraction = remember { MutableInteractionSource() }
+        val bubblePressed by bubbleInteraction.collectIsPressedAsState()
+        val bubbleReduced = io.github.nanomuse.ui.common.rememberNmReducedMotion()
+        val bubbleScale by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = if (bubblePressed && !bubbleReduced) 0.97f else 1f,
+            animationSpec = if (bubblePressed) io.github.nanomuse.ui.common.NmSpring.press
+            else io.github.nanomuse.ui.common.NmSpring.release,
+            label = "nmBubblePress",
+        )
         Box(
             modifier = Modifier
                 .widthIn(max = bubbleMaxWidth)
+                .graphicsLayer {
+                    scaleX = bubbleScale
+                    scaleY = bubbleScale
+                }
                 // pointerInput on the OUTER box (= MinisMenu's anchor). Long-press
                 // anywhere on the bubble (text or attachments) opens the menu;
                 // press coords are stored in this box's coordinate space, which

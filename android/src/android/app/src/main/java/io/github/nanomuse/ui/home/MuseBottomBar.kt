@@ -103,6 +103,16 @@ fun MuseBottomBar(
     val haptics = LocalHapticFeedback.current
     val compact = nmCompactChrome()
 
+    // nanoMuse: when the keyboard is up the pill gets out of the way — it
+    // fades, because the composer above it has already moved up against the
+    // IME and a full-height bar would cover the message being typed toward.
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val pillAlpha by animateFloatAsState(
+        targetValue = if (imeVisible && !reduced) 0f else 1f,
+        animationSpec = if (reduced) snap<Float>() else NmSpring.panel,
+        label = "nmPillIme",
+    )
+
     // Follows the chat background, not the system setting: the app has its own
     // theme override and a custom canvas must stay exactly what the user picked.
     val chatBackground by io.github.nanomuse.ui.chat.rememberChatBackground()
@@ -125,12 +135,12 @@ fun MuseBottomBar(
     var touching by remember { mutableStateOf(false) }
     val tiltY by animateFloatAsState(
         targetValue = if (reduced) 0f else tiltTarget,
-        animationSpec = if (reduced) snap() else NmSpring.indicator,
+        animationSpec = if (reduced) snap<Float>() else NmSpring.indicator,
         label = "nmPillTiltY",
     )
     val leanX by animateFloatAsState(
         targetValue = if (reduced || !touching) 0f else TILT_X_DEG,
-        animationSpec = if (reduced) snap() else NmSpring.press,
+        animationSpec = if (reduced) snap<Float>() else NmSpring.press,
         label = "nmPillLeanX",
     )
 
@@ -147,6 +157,7 @@ fun MuseBottomBar(
     ) {
         Box(
             modifier = Modifier
+                .graphicsLayer { alpha = pillAlpha }
                 // widthIn before fillMaxWidth: the other way round the fill pins
                 // the constraints and the cap has nothing to shrink.
                 .widthIn(max = PILL_MAX_WIDTH)
@@ -321,7 +332,7 @@ fun MuseBottomBar(
                         val pressed by interaction.collectIsPressedAsState()
                         val pressScale by animateFloatAsState(
                             targetValue = if (pressed && !reduced) PRESS_SCALE else 1f,
-                            animationSpec = if (reduced) snap() else NmSpring.press,
+                            animationSpec = if (reduced) snap<Float>() else NmSpring.press,
                             label = "nmTabPress",
                         )
                         val tint by animateColorAsState(

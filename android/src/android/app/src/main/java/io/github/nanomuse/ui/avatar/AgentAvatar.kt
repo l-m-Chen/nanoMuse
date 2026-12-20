@@ -1,5 +1,6 @@
 package io.github.nanomuse.ui.avatar
 
+import kotlinx.coroutines.launch
 import androidx.annotation.DrawableRes
 import androidx.annotation.RawRes
 import androidx.compose.animation.Crossfade
@@ -155,11 +156,15 @@ fun AgentAvatar(
     val ownMoods by io.github.nanomuse.avatar.OwnClip.moods.collectAsState()
     val ownMoodPosters by io.github.nanomuse.avatar.OwnClip.moodPosters.collectAsState()
     val density = LocalDensity.current
+    // nanoMuse: the avatar obeys the system's motion setting. With animations
+    // off every idle loop freezes at rest and the mood changes snap — the face
+    // still cross-fades (that is information, not motion), nothing travels.
+    val avatarReduced = io.github.nanomuse.ui.common.rememberNmReducedMotion()
     val motion = rememberInfiniteTransition(label = "avatarMotion")
 
     // Rest: a slow, barely visible breath. Working: a quicker one, plus a bob.
     val breath by motion.animateFloat(
-        initialValue = 0f, targetValue = 1f,
+        initialValue = 0f, targetValue = if (avatarReduced) 0f else 1f,
         animationSpec = infiniteRepeatable(
             tween(durationMillis = if (mood == AgentMood.WORKING) 700 else 2600, easing = FastOutSlowInEasing),
             RepeatMode.Reverse,
@@ -168,22 +173,36 @@ fun AgentAvatar(
     )
     // Waiting: a gentle side-to-side tilt, as if listening.
     val tilt by motion.animateFloat(
-        initialValue = -1f, targetValue = 1f,
+        initialValue = if (avatarReduced) 0f else -1f, targetValue = if (avatarReduced) 0f else 1f,
         animationSpec = infiniteRepeatable(tween(durationMillis = 1100, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "tilt",
     )
     // Happy: one springy pop on arrival. Error: one short shake.
     val pop = remember { Animatable(1f) }
     val shake = remember { Animatable(0f) }
+    // nanoMuse: the hop channel — 0 at rest, 1 at the top of the hop.
+    val hop = remember { Animatable(0f) }
     LaunchedEffect(mood) {
         when (mood) {
             AgentMood.HAPPY -> {
-                pop.snapTo(1f)
-                pop.animateTo(1.14f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
-                pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow))
+                if (avatarReduced) {
+                    pop.snapTo(1f)
+                } else {
+                    // nanoMuse: a hop, not a balloon — 1.04 with a 4 dp lift,
+                    // spring back. The old 1.14 read as a cartoon squash.
+                    pop.snapTo(1f)
+                    hop.snapTo(0f)
+                    kotlinx.coroutines.launch {
+                        hop.animateTo(1f, io.github.nanomuse.ui.common.NmSpring.hop)
+                        hop.animateTo(0f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow))
+                    }
+                    pop.animateTo(1.04f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium))
+                    pop.animateTo(1f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow))
+                }
             }
             AgentMood.ERROR -> {
                 shake.snapTo(0f)
+                if (avatarReduced) return@LaunchedEffect
                 shake.animateTo(
                     0f,
                     keyframes {
@@ -205,7 +224,9 @@ fun AgentAvatar(
         AgentMood.HAPPY -> pop.value
         else -> 1f + 0.018f * breath
     }
-    val bobPx = if (mood == AgentMood.WORKING) with(density) { (-2.5).dp.toPx() } * breath else 0f
+    // The hop lifts the face 4 dp at its peak (spec), on top of the work bob.
+    val hopPx = with(density) { (-4).dp.toPx() } * hop.value
+    val bobPx = (if (mood == AgentMood.WORKING) with(density) { (-2.5).dp.toPx() } * breath else 0f) + hopPx
     val shakePx = with(density) { 3.dp.toPx() } * shake.value
     val rotation = if (mood == AgentMood.WAITING) 4f * tilt else 0f
 

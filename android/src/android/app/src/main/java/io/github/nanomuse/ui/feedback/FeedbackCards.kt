@@ -1,5 +1,7 @@
 package io.github.nanomuse.ui.feedback
 
+import androidx.compose.ui.graphics.Color
+import io.github.nanomuse.ui.common.nmLiquidSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -142,9 +144,17 @@ fun StopAskCard(
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = MuseTones.surface,
+        // nanoMuse: the ask card is a small glass pane, same recipe as the
+        // dialog — tint + rim + sheen over the chat canvas.
+        color = Color.Transparent,
         border = BorderStroke(1.dp, MuseTones.hairline),
-        modifier = modifier.fillMaxWidth().widthIn(max = 400.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = 400.dp)
+            .nmLiquidSurface(
+                io.github.nanomuse.ui.common.NmGlassSpec.Sheet,
+                shape = RoundedCornerShape(20.dp),
+            ),
     ) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(

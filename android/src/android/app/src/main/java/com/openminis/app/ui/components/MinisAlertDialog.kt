@@ -1,5 +1,8 @@
 package com.openminis.app.ui.components
 
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,6 +57,30 @@ fun MinisAlertDialog(
     neutralText: String? = null,
     onNeutral: (() -> Unit)? = null,
 ) {
+    // nanoMuse: the dialog arrives on a spring (scale 0.92 → 1, alpha 0 → 1)
+    // instead of the platform's instant pop, and leaves the same way. Springs
+    // can be interrupted; a tween cannot. Reduced motion skips straight to the
+    // end state.
+    val nmDialogReduced = io.github.nanomuse.ui.common.rememberNmReducedMotion()
+    val nmDialogScale = androidx.compose.animation.core.Animatable(
+        initialValue = if (nmDialogReduced) 1f else 0.92f,
+    )
+    val nmDialogAlpha = androidx.compose.animation.core.Animatable(
+        initialValue = if (nmDialogReduced) 1f else 0f,
+    )
+    androidx.compose.runtime.LaunchedEffect(nmDialogReduced) {
+        if (nmDialogReduced) {
+            nmDialogScale.snapTo(1f)
+            nmDialogAlpha.snapTo(1f)
+        } else {
+            // Both channels spring to the end state; the scale leads, the alpha
+            // follows a touch softer so the pane materialises before it settles.
+            kotlinx.coroutines.launch {
+                nmDialogAlpha.animateTo(1f, io.github.nanomuse.ui.common.NmSpring.dialog)
+            }
+            nmDialogScale.animateTo(1f, io.github.nanomuse.ui.common.NmSpring.dialog)
+        }
+    }
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
@@ -65,6 +92,11 @@ fun MinisAlertDialog(
             color = Color.Transparent,
             tonalElevation = 0.dp,
             modifier = Modifier
+                .graphicsLayer {
+                    scaleX = nmDialogScale.value
+                    scaleY = nmDialogScale.value
+                    alpha = nmDialogAlpha.value
+                }
                 .clip(RoundedCornerShape(18.dp))
                 .nmLiquidSurface(NmGlassSpec.Sheet, shape = RoundedCornerShape(18.dp)),
         ) {
