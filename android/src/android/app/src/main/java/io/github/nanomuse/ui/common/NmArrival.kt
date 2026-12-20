@@ -57,8 +57,9 @@ fun NmArrival(
             this.alpha = alpha.value
             translationY = offset.value * distancePx
         },
-        content = content,
-    )
+    ) {
+        content()
+    }
 }
 
 /**

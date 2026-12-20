@@ -192,7 +192,7 @@ fun AgentAvatar(
                     // spring back. The old 1.14 read as a cartoon squash.
                     pop.snapTo(1f)
                     hop.snapTo(0f)
-                    kotlinx.coroutines.launch {
+                    launch {
                         hop.animateTo(1f, io.github.nanomuse.ui.common.NmSpring.hop)
                         hop.animateTo(0f, spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessLow))
                     }

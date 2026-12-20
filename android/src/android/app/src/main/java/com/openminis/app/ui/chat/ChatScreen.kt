@@ -200,6 +200,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.nanomuse.ui.common.nmAuroraGround
+import io.github.nanomuse.ui.common.nmGlassRefraction
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -5556,6 +5557,21 @@ fun ChatScreen(
                 // (Haze's block is not a @Composable scope) — the composer's
                 // own surface colour, opened up so the blur shows through.
                 val nmComposerGlassTint = (if (nmPill) io.github.nanomuse.ui.home.MuseTones.bubble else ChatColors.inputBg).copy(alpha = 0.60f)
+                // nanoMuse: the Liquid Glass recipe, hoisted for the same reason.
+                val nmComposerGlass = io.github.nanomuse.ui.common.NmGlass.tokens
+                val nmComposerHazeStyle = HazeStyle(
+                    backgroundColor = nmComposerGlassTint,
+                    blurRadius = nmComposerGlass.blurRadius,
+                    noiseFactor = nmComposerGlass.noise,
+                    tints = emptyList(),
+                    // Where blur cannot run (API < 31) Haze paints this instead:
+                    // an opaque pane, never a transparent hole.
+                    fallbackTint = HazeTint(
+                        nmComposerGlass.fallback.copy(
+                            alpha = nmComposerGlassTint.alpha.coerceAtLeast(0.82f),
+                        ),
+                    ),
+                )
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -5578,20 +5594,12 @@ fun ChatScreen(
                         // for the rim refraction on API 33+.
                         .nmGlassRefraction(
                             shape = nmComposerShape,
-                            tokens = io.github.nanomuse.ui.common.NmGlass.tokens,
+                            tokens = nmComposerGlass,
                         )
                         .hazeEffect(state = nmHazeState) {
-                            style = HazeStyle(
-                                backgroundColor = nmComposerGlassTint,
-                                blurRadius = io.github.nanomuse.ui.common.NmGlass.tokens.blurRadius,
-                                noiseFactor = io.github.nanomuse.ui.common.NmGlass.tokens.noise,
-                                tints = emptyList(),
-                                fallbackTint = HazeTint(
-                                    io.github.nanomuse.ui.common.NmGlass.tokens.fallback.copy(
-                                        alpha = nmComposerGlassTint.alpha.coerceAtLeast(0.82f),
-                                    ),
-                                ),
-                            )
+                            // Haze 1.x's block is not a @Composable scope: every
+                            // lookup is hoisted above (same rule as MuseBottomBar).
+                            style = nmComposerHazeStyle
                         }
                         .padding(top = if (attachments.isNotEmpty()) 8.dp else if (nmPill) 0.dp else 4.dp), // nanoMuse: pill composer
                 ) {

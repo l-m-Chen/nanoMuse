@@ -75,7 +75,7 @@ fun MinisAlertDialog(
         } else {
             // Both channels spring to the end state; the scale leads, the alpha
             // follows a touch softer so the pane materialises before it settles.
-            kotlinx.coroutines.launch {
+            launch {
                 nmDialogAlpha.animateTo(1f, io.github.nanomuse.ui.common.NmSpring.dialog)
             }
             nmDialogScale.animateTo(1f, io.github.nanomuse.ui.common.NmSpring.dialog)
