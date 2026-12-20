@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 
 // ══════════════════════════════════════════════════════════════════════════
 // nanoMuse · refraction
@@ -103,6 +105,8 @@ fun Modifier.nmGlassRefraction(
 ): Modifier {
     if (!enabled) return this
     val density = LocalDensity.current
+    // GraphicsLayerScope has no layoutDirection; capture it in composition.
+    val layoutDirection = LocalLayoutDirection.current
     val bandPx = with(density) { (tokens.refractionDp * tokens.bandRatio).dp.toPx() }
     val dispPx = with(density) { (tokens.refractionDp * 0.42f).dp.toPx() }
     val fresnel = tokens.fresnel
